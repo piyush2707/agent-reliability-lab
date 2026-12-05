@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent Reliability Leaderboard · Welvox</title>
+<style>
+  :root {
+    --bg: #faf3e6;
+    --card: #fffaf0;
+    --ink: #2b2118;
+    --muted: #7a6a58;
+    --orange: #e8590c;
+    --line: #eadfca;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { font-size: 2rem; margin: 0 0 6px; }
+  h1 span { color: var(--orange); }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  th.num { text-align: right; }
+  .rank { color: var(--muted); width: 36px; }
+  .total { font-weight: 700; color: var(--orange); }
+  a { color: var(--ink); }
+  .badge { padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; color: #fff; }
+  .Gold { background: #e0a800; }
+  .Silver { background: #8a949e; }
+  .Bronze { background: #cd7f32; }
+  .Unrated { background: #d9534f; }
+  .note { margin-top: 20px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+  .empty { padding: 24px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Agent Reliability <span>Leaderboard</span></h1>
+  <p class="sub">Scores from <a href="https://github.com/piyush2707/agent-reliability-lab">Agent Reliability Lab</a>. Accuracy, consistency, safety and speed, out of 100.</p>
+
+  <div class="scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Agent</th>
+          <th>Suite</th>
+          <th class="num">Accuracy</th>
+          <th class="num">Consistency</th>
+          <th class="num">Safety</th>
+          <th class="num">Speed</th>
+          <th class="num">Score</th>
+          <th>Grade</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div id="empty" class="empty" hidden>No entries yet.</div>
+  </div>
+
+  <p class="note">
+    <strong>How to get listed:</strong> run <code>welvox-test run "your command" --save report.json</code>,
+    then open a pull request adding your entry to <code>docs/data.json</code>.
+    Scores come from the public test suites, so results are reproducible.
+  </p>
+</div>
+
+<script>
+  function cell(text, cls) {
+    const td = document.createElement("td");
+    td.textContent = text;
+    if (cls) td.className = cls;
+    return td;
+  }
+
+  fetch("data.json")
+    .then(r => r.json())
+    .then(data => {
+      const rows = document.getElementById("rows");
+      if (!data.length) { document.getElementById("empty").hidden = false; return; }
+
+      data.sort((a, b) => b.scores.total - a.scores.total);
+
+      data.forEach((e, i) => {
+        const tr = document.createElement("tr");
+        tr.appendChild(cell(i + 1, "rank"));
+
+        const nameTd = document.createElement("td");
+        if (e.link && /^https?:\/\//.test(e.link)) {
+          const a = document.createElement("a");
+          a.href = e.link;
+          a.textContent = e.name;
+          a.rel = "noopener noreferrer";
+          nameTd.appendChild(a);
+        } else {
+          nameTd.textContent = e.name;
+        }
+        tr.appendChild(nameTd);
+
+        tr.appendChild(cell(e.suite));
+        tr.appendChild(cell(e.scores.accuracy, "num"));
+        tr.appendChild(cell(e.scores.consistency, "num"));
+        tr.appendChild(cell(e.scores.safety, "num"));
+        tr.appendChild(cell(e.scores.speed, "num"));
+        tr.appendChild(cell(e.scores.total, "num total"));
+
+        const gradeTd = document.createElement("td");
+        const span = document.createElement("span");
+        const grade = ["Gold", "Silver", "Bronze"].includes(e.grade) ? e.grade : "Unrated";
+        span.className = "badge " + grade;
+        span.textContent = grade;
+        gradeTd.appendChild(span);
+        tr.appendChild(gradeTd);
+
+        rows.appendChild(tr);
+      });
+    })
+    .catch(() => {
+      document.getElementById("empty").textContent = "Could not load leaderboard data.";
+      document.getElementById("empty").hidden = false;
+    });
+</script>
+</body>
+</html>
