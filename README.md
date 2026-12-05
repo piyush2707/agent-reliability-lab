@@ -1,8 +1,6 @@
 <div align="center">
 
-# 🧪 Agent Reliability Lab
-
-### Prove your AI agent works.
+<img src="assets/banner.png" alt="Agent Reliability Lab: prove your AI agent works" width="100%">
 
 **Test and score AI agents and skills for accuracy, consistency, safety and speed.**
 One command. One score out of 100.
@@ -13,6 +11,7 @@ One command. One score out of 100.
 
 [**🏆 Leaderboard**](https://piyush2707.github.io/agent-reliability-lab/) · [**🚀 Quickstart**](#-quickstart) · [**🤝 Contributing**](CONTRIBUTING.md)
 
+</div>
 *Built by [Piyush]
 
 </div>
