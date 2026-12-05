@@ -1,0 +1,6 @@
+FROM python:3.11-slim
+
+# Packages your example agents need. Add more here if your agent needs them.
+RUN pip install --no-cache-dir anthropic
+
+WORKDIR /agent
