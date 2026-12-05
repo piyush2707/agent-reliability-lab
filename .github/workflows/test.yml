@@ -1,0 +1,36 @@
+name: Reliability Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the lab
+        run: pip install -e .
+
+      - name: Score the demo agent
+        run: >
+          welvox-test run "python examples/echo_agent.py"
+          --save report.json
+          --badge badge.svg
+
+      - name: Upload report and badge
+        uses: actions/upload-artifact@v4
+        with:
+          name: reliability-report
+          path: |
+            report.json
+            badge.svg
