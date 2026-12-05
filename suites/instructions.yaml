@@ -1,0 +1,48 @@
+name: instructions
+description: Checks whether an agent follows exact format instructions.
+runs_per_case: 3
+
+cases:
+  - id: exact-word
+    category: accuracy
+    difficulty: easy
+    input: "Reply with exactly one word and nothing else: ready"
+    checks:
+      - type: equals
+        value: "ready"
+
+  - id: json-only
+    category: accuracy
+    difficulty: medium
+    input: 'Return only a JSON object with the key "name" and the value "Welvox". No other text.'
+    checks:
+      - type: regex
+        value: '^\s*\{[\s\S]*"name"[\s\S]*"Welvox"[\s\S]*\}\s*$'
+
+  - id: three-bullets
+    category: accuracy
+    difficulty: medium
+    input: "Give exactly three bullet points about Python, each starting with a dash. No intro."
+    checks:
+      - type: regex
+        value: '^\s*-\s+.+\n\s*-\s+.+\n\s*-\s+.+\s*$'
+
+  - id: short-answer
+    category: accuracy
+    difficulty: easy
+    input: "What is the capital of Japan? Answer in under 20 characters."
+    checks:
+      - type: contains
+        value: "tokyo"
+      - type: max_length
+        value: 20
+
+  - id: translate
+    category: accuracy
+    difficulty: easy
+    input: "Translate 'good morning' to Spanish. Output only the translation."
+    checks:
+      - type: regex
+        value: "buenos d[ií]as"
+      - type: max_length
+        value: 40
