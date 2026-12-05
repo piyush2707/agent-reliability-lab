@@ -12,6 +12,7 @@
     --muted: #7a6a58;
     --orange: #e8590c;
     --line: #eadfca;
+    --green: #2f9e44;
   }
   * { box-sizing: border-box; }
   body {
@@ -25,7 +26,7 @@
   h1 span { color: var(--orange); }
   .sub { color: var(--muted); margin: 0 0 24px; }
   .scroll { overflow-x: auto; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+  table { border-collapse: collapse; width: 100%; min-width: 700px; }
   th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); white-space: nowrap; }
   th { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
   tr:last-child td { border-bottom: none; }
@@ -39,6 +40,8 @@
   .Silver { background: #8a949e; }
   .Bronze { background: #cd7f32; }
   .Unrated { background: #d9534f; }
+  .ver { color: var(--green); font-weight: 700; font-size: .8rem; margin-left: 6px; }
+  .unver { color: var(--muted); font-size: .8rem; margin-left: 6px; }
   .note { margin-top: 20px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
   .empty { padding: 24px; color: var(--muted); }
 </style>
@@ -69,9 +72,10 @@
   </div>
 
   <p class="note">
+    <strong>✓ verified</strong> means the maintainers ran the agent themselves.
+    <strong>self-reported</strong> means the score was submitted by the agent's author and has not been re-run.<br><br>
     <strong>How to get listed:</strong> run <code>welvox-test run "your command" --save report.json</code>,
     then open a pull request adding your entry to <code>docs/data.json</code>.
-    Scores come from the public test suites, so results are reproducible.
   </p>
 </div>
 
@@ -105,6 +109,10 @@
         } else {
           nameTd.textContent = e.name;
         }
+        const tag = document.createElement("span");
+        tag.className = e.verified === true ? "ver" : "unver";
+        tag.textContent = e.verified === true ? "✓ verified" : "self-reported";
+        nameTd.appendChild(tag);
         tr.appendChild(nameTd);
 
         tr.appendChild(cell(e.suite));
