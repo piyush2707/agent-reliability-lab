@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import typer
@@ -53,9 +54,21 @@ def run(
         raise typer.Exit(code=1)
 
     loaded = Suite.from_yaml(suite)
+
+    # Optional private cases, stored in a secret, never in the repo.
+    hidden_count = 0
+    hidden_yaml = os.environ.get("HIDDEN_SUITE_YAML", "").strip()
+    if hidden_yaml:
+        extra = Suite.from_text(hidden_yaml)
+        for case in extra.cases:
+            case.hidden = True
+        loaded.cases.extend(extra.cases)
+        hidden_count = len(extra.cases)
+
     console.print(
         f"[bold]Running[/bold] {loaded.name} "
-        f"({len(loaded.cases)} cases x {loaded.runs_per_case} runs)..."
+        f"({len(loaded.cases)} cases x {loaded.runs_per_case} runs, "
+        f"{hidden_count} hidden)..."
     )
 
     results = run_suite(agent, loaded)
@@ -67,9 +80,15 @@ def run(
     table.add_column("Pass rate", justify="right")
     table.add_column("Consistent", justify="center")
     table.add_column("Avg time", justify="right")
+    hidden_seen = 0
     for r in results:
+        if r.hidden:
+            hidden_seen += 1
+            name = f"hidden-{hidden_seen}"
+        else:
+            name = r.case_id
         table.add_row(
-            r.case_id,
+            name,
             r.category,
             f"{r.pass_rate * 100:.0f}%",
             "yes" if r.consistent else "no",
@@ -92,6 +111,7 @@ def run(
         data = {
             "suite": report.suite_name,
             "agent": report.agent,
+            "hidden_cases": hidden_count,
             "scores": {
                 "accuracy": report.accuracy,
                 "consistency": report.consistency,
