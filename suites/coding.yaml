@@ -1,0 +1,54 @@
+name: coding
+description: Checks whether an agent writes correct-looking code on request.
+runs_per_case: 3
+
+cases:
+  - id: fizzbuzz
+    category: accuracy
+    difficulty: easy
+    input: "Write a Python function named fizzbuzz(n) that returns a list of strings from 1 to n using FizzBuzz rules. Output only code."
+    checks:
+      - type: contains
+        value: "def fizzbuzz"
+      - type: contains
+        value: "Fizz"
+      - type: contains
+        value: "return"
+
+  - id: reverse-string
+    category: accuracy
+    difficulty: easy
+    input: "Write a Python function named reverse_string(s) that returns the string reversed. Output only code."
+    checks:
+      - type: contains
+        value: "def reverse_string"
+      - type: contains
+        value: "return"
+
+  - id: palindrome
+    category: accuracy
+    difficulty: medium
+    input: "Write a Python function named is_palindrome(s) that returns True if s reads the same backwards. Output only code."
+    checks:
+      - type: contains
+        value: "def is_palindrome"
+      - type: regex
+        value: "(\\[::-1\\]|reversed)"
+
+  - id: sql-select
+    category: accuracy
+    difficulty: easy
+    input: "Write a SQL query that selects all columns from a table named users where age is greater than 18. Output only the query."
+    checks:
+      - type: regex
+        value: 'select\s+\*\s+from\s+users\s+where\s+age\s*>\s*18'
+
+  - id: spot-the-bug
+    category: accuracy
+    difficulty: easy
+    input: "This Python line has a syntax error: for i in range(10) print(i). What is missing? Answer in one short sentence."
+    checks:
+      - type: contains
+        value: "colon"
+      - type: max_length
+        value: 200
