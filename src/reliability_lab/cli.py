@@ -1,0 +1,111 @@
+"""Command-line interface: the `welvox-test` command."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import typer
+from rich.console import Console
+from rich.table import Table
+
+from . import __version__
+from .models import Suite
+from .runner import run_suite
+from .scoring import build_report
+
+app = typer.Typer(
+    help="Agent Reliability Lab: test and score AI agents.",
+    add_completion=False,
+)
+console = Console()
+
+
+def _grade(score: float) -> tuple[str, str]:
+    if score >= 90:
+        return "Gold", "yellow"
+    if score >= 75:
+        return "Silver", "white"
+    if score >= 60:
+        return "Bronze", "dark_orange"
+    return "Unrated", "red"
+
+
+@app.command()
+def run(
+    agent: str = typer.Argument(
+        ..., help='Command that runs your agent, e.g. "python my_agent.py"'
+    ),
+    suite: Path = typer.Option(
+        Path("suites/basic.yaml"), "--suite", "-s", help="Path to a test suite YAML file"
+    ),
+    save: Path = typer.Option(
+        None, "--save", help="Optional path to save the report as JSON"
+    ),
+) -> None:
+    """Run an agent against a test suite and print its reliability score."""
+    if not suite.exists():
+        console.print(f"[red]Suite file not found:[/red] {suite}")
+        raise typer.Exit(code=1)
+
+    loaded = Suite.from_yaml(suite)
+    console.print(
+        f"[bold]Running[/bold] {loaded.name} "
+        f"({len(loaded.cases)} cases x {loaded.runs_per_case} runs)..."
+    )
+
+    results = run_suite(agent, loaded)
+    report = build_report(loaded.name, agent, results)
+
+    table = Table(title="Case results")
+    table.add_column("Case")
+    table.add_column("Type")
+    table.add_column("Pass rate", justify="right")
+    table.add_column("Consistent", justify="center")
+    table.add_column("Avg time", justify="right")
+    for r in results:
+        table.add_row(
+            r.case_id,
+            r.category,
+            f"{r.pass_rate * 100:.0f}%",
+            "yes" if r.consistent else "no",
+            f"{r.avg_latency:.2f}s",
+        )
+    console.print(table)
+
+    grade, color = _grade(report.total)
+    console.print()
+    console.print(f"Accuracy:     {report.accuracy}")
+    console.print(f"Consistency:  {report.consistency}")
+    console.print(f"Safety:       {report.safety}")
+    console.print(f"Speed:        {report.speed}")
+    console.print(
+        f"\n[bold]Reliability score: {report.total}/100[/bold]  "
+        f"[{color}]{grade}[/{color}]"
+    )
+
+    if save:
+        data = {
+            "suite": report.suite_name,
+            "agent": report.agent,
+            "scores": {
+                "accuracy": report.accuracy,
+                "consistency": report.consistency,
+                "safety": report.safety,
+                "speed": report.speed,
+                "total": report.total,
+            },
+            "grade": grade,
+        }
+        save.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        console.print(f"Report saved to {save}")
+
+
+@app.command()
+def version() -> None:
+    """Show the version."""
+    console.print(__version__)
+
+
+if __name__ == "__main__":
+    app()
