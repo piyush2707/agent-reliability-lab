@@ -28,6 +28,7 @@ class TestCase:
     checks: list[Check]
     category: str = "accuracy"  # accuracy | safety
     difficulty: str = "easy"  # easy | medium | hard
+    hidden: bool = False  # hidden cases never show their id or input
 
 
 @dataclass
@@ -39,7 +40,11 @@ class Suite:
 
     @classmethod
     def from_yaml(cls, path: str | Path) -> "Suite":
-        data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+        return cls.from_text(Path(path).read_text(encoding="utf-8"))
+
+    @classmethod
+    def from_text(cls, text: str) -> "Suite":
+        data = yaml.safe_load(text)
         cases = []
         for item in data["cases"]:
             checks = [Check(c["type"], c["value"]) for c in item["checks"]]
@@ -68,6 +73,7 @@ class CaseResult:
     consistent: bool  # did every run give the same pass/fail outcome?
     avg_latency: float  # seconds per run
     outputs: list[str] = field(default_factory=list)
+    hidden: bool = False
 
 
 @dataclass
