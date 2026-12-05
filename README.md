@@ -17,6 +17,43 @@ One command. One score out of 100.
 
 ---
 
+## ⚙️ Use it in GitHub Actions
+
+Score your agent **automatically on every push**. Add this file to your repo as `.github/workflows/reliability.yml`:
+
+```yaml
+name: Reliability
+
+on: [push]
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: piyush2707/agent-reliability-lab@v0.1.0
+        with:
+          agent: "python my_agent.py"
+          min-score: "70"
+```
+
+| Input | What it does |
+|---|---|
+| **`agent`** | **(required)** the command that runs your agent |
+| **`suite`** | path to your own test suite (defaults to the built-in one) |
+| **`min-score`** | **fails the build** if the score is below this number |
+| **`badge-path`** | where the SVG badge is saved |
+
+**Outputs:** `score` and `grade`, usable in later workflow steps. The score also appears in the run summary.
+
+## 🏷️ Add a badge to your README
+
+Run the lab with `--badge badge.svg`, commit the file, then add this to your README:
+
+```markdown
+![Reliability](badge.svg)
+```
+
 ## 📌 Why this exists
 
 Everyone is building AI agents, but almost nobody can **prove they work**.
