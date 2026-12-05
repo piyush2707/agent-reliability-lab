@@ -1,0 +1,30 @@
+name: Validate leaderboard
+
+on:
+  pull_request:
+    paths:
+      - "docs/data.json"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Get the base version of data.json
+        run: git show "origin/${{ github.base_ref }}:docs/data.json" > base-data.json || echo "[]" > base-data.json
+
+      - name: Validate
+        env:
+          ACTOR: ${{ github.event.pull_request.user.login }}
+          OWNER: ${{ github.repository_owner }}
+        run: python scripts/validate_leaderboard.py docs/data.json base-data.json "$ACTOR" "$OWNER"
