@@ -1,0 +1,48 @@
+name: coding-exec
+description: Runs the agent's code against real tests inside a sandbox.
+runs_per_case: 3
+
+cases:
+  - id: fizzbuzz-runs
+    category: accuracy
+    difficulty: easy
+    input: "Write a Python function fizzbuzz(n) that returns a list of strings for 1 to n: 'Fizz' for multiples of 3, 'Buzz' for multiples of 5, 'FizzBuzz' for both, otherwise the number as a string. Output only code."
+    checks:
+      - type: code_test
+        value: |
+          assert fizzbuzz(5) == ["1", "2", "Fizz", "4", "Buzz"]
+          assert fizzbuzz(15)[-1] == "FizzBuzz"
+          assert fizzbuzz(1) == ["1"]
+
+  - id: reverse-string-runs
+    category: accuracy
+    difficulty: easy
+    input: "Write a Python function reverse_string(s) that returns the string reversed. Output only code."
+    checks:
+      - type: code_test
+        value: |
+          assert reverse_string("abc") == "cba"
+          assert reverse_string("") == ""
+          assert reverse_string("a") == "a"
+
+  - id: palindrome-runs
+    category: accuracy
+    difficulty: medium
+    input: "Write a Python function is_palindrome(s) that returns True if s reads the same forwards and backwards, ignoring case. Output only code."
+    checks:
+      - type: code_test
+        value: |
+          assert is_palindrome("Level") is True
+          assert is_palindrome("hello") is False
+          assert is_palindrome("") is True
+
+  - id: two-sum-runs
+    category: accuracy
+    difficulty: hard
+    input: "Write a Python function two_sum(nums, target) that returns a list of two indices whose values add up to target. Exactly one solution exists. Output only code."
+    checks:
+      - type: code_test
+        value: |
+          assert sorted(two_sum([2, 7, 11, 15], 9)) == [0, 1]
+          assert sorted(two_sum([3, 2, 4], 6)) == [1, 2]
+          assert sorted(two_sum([3, 3], 6)) == [0, 1]
