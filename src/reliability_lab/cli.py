@@ -10,6 +10,7 @@ from rich.console import Console
 from rich.table import Table
 
 from . import __version__
+from .badge import make_badge
 from .models import Suite
 from .runner import run_suite
 from .scoring import build_report
@@ -41,6 +42,9 @@ def run(
     ),
     save: Path = typer.Option(
         None, "--save", help="Optional path to save the report as JSON"
+    ),
+    badge: Path = typer.Option(
+        None, "--badge", help="Optional path to save an SVG badge"
     ),
 ) -> None:
     """Run an agent against a test suite and print its reliability score."""
@@ -99,6 +103,10 @@ def run(
         }
         save.write_text(json.dumps(data, indent=2), encoding="utf-8")
         console.print(f"Report saved to {save}")
+
+    if badge:
+        badge.write_text(make_badge(report.total, grade), encoding="utf-8")
+        console.print(f"Badge saved to {badge}")
 
 
 @app.command()
