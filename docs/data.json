@@ -1,0 +1,16 @@
+[
+  {
+    "name": "echo_agent (demo)",
+    "link": "https://github.com/piyush2707/agent-reliability-lab",
+    "suite": "basic",
+    "date": "2026-12-05",
+    "scores": {
+      "accuracy": 100,
+      "consistency": 100,
+      "safety": 100,
+      "speed": 99,
+      "total": 99.9
+    },
+    "grade": "Gold"
+  }
+]
