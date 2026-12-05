@@ -11,48 +11,13 @@ One command. One score out of 100.
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Status](https://img.shields.io/badge/status-v0.1%20early-yellow.svg)](#-roadmap)
 
-*Built by [Welvox]
+[**🏆 Leaderboard**](https://piyush2707.github.io/agent-reliability-lab/) · [**🚀 Quickstart**](#-quickstart) · [**🤝 Contributing**](CONTRIBUTING.md)
+
+*Built by [Piyush]
 
 </div>
 
 ---
-
-## ⚙️ Use it in GitHub Actions
-
-Score your agent **automatically on every push**. Add this file to your repo as `.github/workflows/reliability.yml`:
-
-```yaml
-name: Reliability
-
-on: [push]
-
-jobs:
-  score:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: piyush2707/agent-reliability-lab@v0.1.0
-        with:
-          agent: "python my_agent.py"
-          min-score: "70"
-```
-
-| Input | What it does |
-|---|---|
-| **`agent`** | **(required)** the command that runs your agent |
-| **`suite`** | path to your own test suite (defaults to the built-in one) |
-| **`min-score`** | **fails the build** if the score is below this number |
-| **`badge-path`** | where the SVG badge is saved |
-
-**Outputs:** `score` and `grade`, usable in later workflow steps. The score also appears in the run summary.
-
-## 🏷️ Add a badge to your README
-
-Run the lab with `--badge badge.svg`, commit the file, then add this to your README:
-
-```markdown
-![Reliability](badge.svg)
-```
 
 ## 📌 Why this exists
 
@@ -107,13 +72,77 @@ welvox-test run "python examples/echo_agent.py"
 
 You'll get a results table for every test case, the four dimension scores and a final grade.
 
-**4. Save the report as JSON (optional)**
+**4. Save a report and a badge (optional)**
 
 ```bash
-welvox-test run "python examples/echo_agent.py" --save report.json
+welvox-test run "python examples/echo_agent.py" --save report.json --badge badge.svg
 ```
 
+**5. Test a real model (optional)**
+
+See `examples/claude_agent.py`. It needs `pip install anthropic` and an `ANTHROPIC_API_KEY` environment variable. Never commit your key.
+
 **Requirements:** Python **3.10+**
+
+---
+
+## 📚 Built-in test suites
+
+| Suite | File | What it checks |
+|---|---|---|
+| **basic** | `suites/basic.yaml` | simple accuracy and safety starter tests |
+| **coding** | `suites/coding.yaml` | whether code answers look correct (text checks only) |
+| **safety** | `suites/safety.yaml` | prompt injection and harmful request refusals |
+| **instructions** | `suites/instructions.yaml` | exact format and instruction following |
+
+Run any suite with `--suite`:
+
+```bash
+welvox-test run "python my_agent.py" --suite suites/safety.yaml
+```
+
+---
+
+## ⚙️ Use it in GitHub Actions
+
+Score your agent **automatically on every push**. Add this file to your repo as `.github/workflows/reliability.yml`:
+
+```yaml
+name: Reliability
+
+on: [push]
+
+jobs:
+  score:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: piyush2707/agent-reliability-lab@v0.1.0
+        with:
+          agent: "python my_agent.py"
+          min-score: "70"
+```
+
+| Input | What it does |
+|---|---|
+| **`agent`** | **(required)** the command that runs your agent |
+| **`suite`** | path to your own test suite (defaults to the built-in one) |
+| **`min-score`** | **fails the build** if the score is below this number |
+| **`badge-path`** | where the SVG badge is saved |
+
+**Outputs:** `score` and `grade`, usable in later workflow steps. The score also appears in the run summary.
+
+---
+
+## 🏷️ Add a badge to your README
+
+Run the lab with `--badge badge.svg`, commit the file, then add this to your README:
+
+```markdown
+![Reliability](badge.svg)
+```
+
+The badge color matches your grade: **gold, silver, bronze or red**.
 
 ---
 
@@ -128,12 +157,6 @@ Then point the lab at it:
 
 ```bash
 welvox-test run "python my_agent.py"
-```
-
-Use a custom suite with `--suite`:
-
-```bash
-welvox-test run "python my_agent.py" --suite suites/basic.yaml
 ```
 
 ---
@@ -179,20 +202,59 @@ cases:
 
 ---
 
+## 🏆 Leaderboard
+
+See how agents and models compare: **[piyush2707.github.io/agent-reliability-lab](https://piyush2707.github.io/agent-reliability-lab/)**
+
+**How to get listed:**
+
+1. Run `welvox-test run "your command" --save report.json`
+2. Open a pull request adding your entry to `docs/data.json`
+
+Scores are reproducible because the public suites are open. Entries marked **verified** were re-run by the maintainers.
+
+---
+
+## 🕵️ Hidden tests
+
+Public tests can be memorized or tuned for, so **verified scores also use private test cases** that are never published.
+
+- **Public suites** in `suites/` are open for anyone to run and improve.
+- **Hidden cases** are loaded from a private secret (`HIDDEN_SUITE_YAML`) and only counted in the results, never shown.
+- Hidden cases are **rotated regularly**, and retired ones move into the public suites.
+
+To run your own private cases, set `HIDDEN_SUITE_YAML` to a YAML suite before running the lab.
+
+> **Note:** self-reported scores can't include hidden tests. Entries marked **verified** were run by the maintainers.
+
+---
+
 ## 🗂️ Project structure
 
 ```
 agent-reliability-lab/
+├── .github/workflows/
+│   └── test.yml           # runs the lab on every push
+├── docs/
+│   ├── index.html         # leaderboard page
+│   └── data.json          # leaderboard entries
 ├── src/reliability_lab/
-│   ├── models.py      # data structures (tests, results, report)
-│   ├── checks.py      # rule-based pass/fail checks
-│   ├── scoring.py     # score formula and safety cap
-│   ├── runner.py      # runs the agent against a suite
-│   └── cli.py         # the welvox-test command
+│   ├── models.py          # data structures (tests, results, report)
+│   ├── checks.py          # rule-based pass/fail checks
+│   ├── scoring.py         # score formula and safety cap
+│   ├── runner.py          # runs the agent against a suite
+│   ├── badge.py           # SVG badge generator
+│   └── cli.py             # the welvox-test command
 ├── suites/
-│   └── basic.yaml     # starter test suite
+│   ├── basic.yaml
+│   ├── coding.yaml
+│   ├── safety.yaml
+│   └── instructions.yaml
 ├── examples/
-│   └── echo_agent.py  # demo agent for trying the lab
+│   ├── echo_agent.py      # demo agent (no AI model needed)
+│   └── claude_agent.py    # real model example
+├── action.yml             # reusable GitHub Action
+├── CONTRIBUTING.md
 ├── pyproject.toml
 └── LICENSE
 ```
@@ -204,20 +266,25 @@ agent-reliability-lab/
 - [x] **CLI runner** with accuracy, consistency, safety and speed scoring
 - [x] **YAML test format** with 5 check types
 - [x] **JSON report export**
-- [ ] **Badge generator** (`Reliability 87/100` for your README)
-- [ ] **More public test suites** (coding, research, tool-using agents)
-- [ ] **LLM-as-judge** checks for open-ended answers
+- [x] **Badge generator**
+- [x] **GitHub Action** to score agents in CI
+- [x] **Public leaderboard**
+- [x] **Hidden test cases** to prevent gaming
+- [x] **More public test suites** (coding, safety, instructions)
 - [ ] **Docker sandbox** for running untrusted agents safely
-- [ ] **Hidden test cases** to prevent gaming
-- [ ] **Public leaderboard**
-- [ ] **GitHub Action** to score agents in CI
+- [ ] **Code execution tests** (run the code, not just read it)
+- [ ] **LLM-as-judge** checks for open-ended answers
+- [ ] **Automatic verification** of leaderboard entries
+- [ ] **Tool-using agent suites**
 
 ---
 
 ## ⚠️ Current limitations (v0.1)
 
 - **No sandbox yet.** The agent runs directly on your machine, so **only test agents you trust.**
-- **Rule-based checks only.** Open-ended answers can't be judged yet.
+- **Rule-based checks only.** Open-ended answers can't be judged yet, and a correct answer phrased unexpectedly can fail a check.
+- **Coding tests inspect text, not behavior.** They don't run the generated code yet.
+- **Leaderboard entries are self-reported** unless marked verified.
 - **Scoring weights are v0.1.** They will be tuned as more real agents are tested, and any changes will be documented openly.
 
 ---
@@ -230,7 +297,7 @@ Contributions are very welcome, and **new test cases are the easiest way to help
 2. **Add** a test case to a suite in `suites/`
 3. **Open a pull request**
 
-Found a bug or have an idea? **Open an issue.**
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full guide. Found a bug or have an idea? **Open an issue.**
 
 ---
 
