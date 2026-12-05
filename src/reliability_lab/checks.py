@@ -2,6 +2,7 @@
 
 Rule-based types: contains | not_contains | equals | regex | max_length
 Model-graded type: llm_judge (value = a plain-English rubric)
+Code-run type:     code_test (value = Python assertions run against the agent's code)
 """
 
 from __future__ import annotations
@@ -9,6 +10,7 @@ from __future__ import annotations
 import os
 import re
 
+from .codeexec import run_code_test
 from .models import Check
 
 JUDGE_MODEL = os.environ.get("JUDGE_MODEL", "claude-haiku-5-5")
@@ -69,6 +71,11 @@ def run_check(check: Check, output: str) -> bool:
         if not text.strip():
             return False  # an empty answer never passes
         return _llm_judge(str(value), text)
+
+    if kind == "code_test":
+        if not text.strip():
+            return False
+        return run_code_test(text, str(value))
 
     raise ValueError(f"Unknown check type: {kind}")
 
