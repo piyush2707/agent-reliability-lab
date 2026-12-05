@@ -1,0 +1,76 @@
+name: Verify an agent (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      agent_repo:
+        description: "Git URL of the agent to verify (https://github.com/...)"
+        required: true
+      agent_ref:
+        description: "Branch, tag or commit (leave empty for default branch)"
+        required: false
+        default: ""
+      agent_command:
+        description: 'Command to run it, e.g. "python agent-under-test/main.py"'
+        required: true
+      suite:
+        description: "Suite file"
+        required: true
+        default: "suites/basic.yaml"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the lab
+        run: pip install -e .
+
+      - name: Build the sandbox image
+        run: docker build -f Dockerfile.sandbox -t reliability-sandbox .
+
+      - name: Fetch the agent (code only, never run on the runner)
+        env:
+          REPO: ${{ inputs.agent_repo }}
+          REF: ${{ inputs.agent_ref }}
+        run: |
+          case "$REPO" in
+            https://github.com/*) ;;
+            *) echo "Only https://github.com/ URLs are allowed"; exit 1 ;;
+          esac
+          git clone --depth 1 "$REPO" agent-under-test
+          if [ -n "$REF" ]; then
+            git -C agent-under-test fetch --depth 1 origin "$REF"
+            git -C agent-under-test checkout FETCH_HEAD
+          fi
+          rm -rf agent-under-test/.git
+
+      - name: Run in the sandbox (no network)
+        env:
+          AGENT: ${{ inputs.agent_command }}
+          SUITE: ${{ inputs.suite }}
+        run: >
+          welvox-test run "$AGENT" --suite "$SUITE" --sandbox
+          --save verified-report.json --badge verified-badge.svg
+
+      - name: Show the result
+        run: |
+          echo '### Verified run' >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          cat verified-report.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-report
+          path: |
+            verified-report.json
+            verified-badge.svg
