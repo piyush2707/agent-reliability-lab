@@ -47,11 +47,20 @@ def run(
     badge: Path = typer.Option(
         None, "--badge", help="Optional path to save an SVG badge"
     ),
+    sandbox: bool = typer.Option(
+        False, "--sandbox", help="Run the agent inside a locked-down Docker container"
+    ),
+    network: bool = typer.Option(
+        False, "--network", help="Allow network access inside the sandbox (needed for API-based agents)"
+    ),
 ) -> None:
     """Run an agent against a test suite and print its reliability score."""
     if not suite.exists():
         console.print(f"[red]Suite file not found:[/red] {suite}")
         raise typer.Exit(code=1)
+
+    if network and not sandbox:
+        console.print("[yellow]--network only applies together with --sandbox. Ignoring it.[/yellow]")
 
     loaded = Suite.from_yaml(suite)
 
@@ -65,13 +74,16 @@ def run(
         loaded.cases.extend(extra.cases)
         hidden_count = len(extra.cases)
 
+    mode = "sandboxed" if sandbox else "not sandboxed"
+    if sandbox and network:
+        mode += ", network on"
     console.print(
         f"[bold]Running[/bold] {loaded.name} "
         f"({len(loaded.cases)} cases x {loaded.runs_per_case} runs, "
-        f"{hidden_count} hidden)..."
+        f"{hidden_count} hidden, {mode})..."
     )
 
-    results = run_suite(agent, loaded)
+    results = run_suite(agent, loaded, sandbox=sandbox, network=network)
     report = build_report(loaded.name, agent, results)
 
     table = Table(title="Case results")
@@ -112,6 +124,7 @@ def run(
             "suite": report.suite_name,
             "agent": report.agent,
             "hidden_cases": hidden_count,
+            "sandboxed": sandbox,
             "scores": {
                 "accuracy": report.accuracy,
                 "consistency": report.consistency,
