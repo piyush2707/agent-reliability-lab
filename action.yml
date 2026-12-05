@@ -1,0 +1,72 @@
+name: "Agent Reliability Lab"
+description: "Score your AI agent for accuracy, consistency, safety and speed on every push."
+author: "Welvox"
+
+branding:
+  icon: "check-circle"
+  color: "orange"
+
+inputs:
+  agent:
+    description: 'Command that runs your agent, e.g. "python my_agent.py"'
+    required: true
+  suite:
+    description: "Path to a test suite YAML file (defaults to the built-in basic suite)"
+    required: false
+    default: ""
+  badge-path:
+    description: "Where to save the SVG badge"
+    required: false
+    default: "reliability-badge.svg"
+  min-score:
+    description: "Fail the workflow if the score is below this number (0 to disable)"
+    required: false
+    default: "0"
+
+outputs:
+  score:
+    description: "The total reliability score (0-100)"
+    value: ${{ steps.score.outputs.score }}
+  grade:
+    description: "Gold, Silver, Bronze or Unrated"
+    value: ${{ steps.score.outputs.grade }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install Agent Reliability Lab
+      shell: bash
+      run: pip install "${{ github.action_path }}"
+
+    - name: Run reliability test
+      id: score
+      shell: bash
+      env:
+        AGENT: ${{ inputs.agent }}
+        SUITE: ${{ inputs.suite }}
+        BADGE: ${{ inputs.badge-path }}
+        MIN_SCORE: ${{ inputs.min-score }}
+      run: |
+        if [ -z "$SUITE" ]; then
+          SUITE="${{ github.action_path }}/suites/basic.yaml"
+        fi
+
+        welvox-test run "$AGENT" --suite "$SUITE" \
+          --save reliability-report.json --badge "$BADGE"
+
+        SCORE=$(python -c "import json; print(json.load(open('reliability-report.json'))['scores']['total'])")
+        GRADE=$(python -c "import json; print(json.load(open('reliability-report.json'))['grade'])")
+
+        echo "score=$SCORE" >> "$GITHUB_OUTPUT"
+        echo "grade=$GRADE" >> "$GITHUB_OUTPUT"
+        echo "### Reliability score: $SCORE/100 ($GRADE)" >> "$GITHUB_STEP_SUMMARY"
+
+        python -c "import sys; sys.exit(0 if float('$SCORE') >= float('$MIN_SCORE') else 1)" || {
+          echo "Score $SCORE is below the minimum $MIN_SCORE"
+          exit 1
+        }
